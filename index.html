@@ -180,7 +180,7 @@ function initThree() {
             sm.rotation.x = -Math.PI/2; sm.position.y = -ph/2 - 0.15; sm.position.z = -0.1;
             const group = new THREE.Group(); group.add(mesh); group.add(sm);
             group.userData = { id: i, name: imageNames[i] };
-            scene.add(group); perfumes.push(group);
+            scene.add(group); perfumes[i] = group;
         });
     }
 }
@@ -194,6 +194,7 @@ function animateThree() {
         if (vi >= 0 && vi < totalPerfumes) updateLabel(vi);
     }
     perfumes.forEach((group, i) => {
+        if (!group) return;
         let tX, tY, tZ, tOp, tSc;
         if (appState === 1) {
             if (group === selectedPerfume) { tX=-5.0; tY=0.2; tZ=-1.0; tSc=0.9; tOp=1.0; group.rotation.y=0; }
