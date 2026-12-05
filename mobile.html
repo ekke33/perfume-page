@@ -77,7 +77,7 @@
       justify-content: center;
       position: relative;
       padding:
-        calc(env(safe-area-inset-top, 0) + 32px)
+        calc(env(safe-area-inset-top, 0) + 48px)
         calc(env(safe-area-inset-right, 0) + 16px)
         calc(env(safe-area-inset-bottom, 0) + 10px)
         calc(env(safe-area-inset-left, 0) + 24px);
@@ -116,6 +116,7 @@
     .img-wrap img {
       height: 100%;
       object-fit: contain;
+      background: #ffffff;
     }
 
     .nav {
@@ -146,7 +147,6 @@
       z-index: 5;
     }
 
-    /* 弹窗遮罩：负责空白点击关闭 */
     .modal-mask {
       position: fixed;
       inset: 0;
@@ -160,7 +160,6 @@
       top: 50%;
       transform: translate(-50%, -50%);
       z-index: 101;
-      /* 内容区阻止冒泡 */
     }
 
     @media (orientation: portrait) {
@@ -194,12 +193,12 @@
     </div>
     <div class="gallery-main">
       <div class="info">
-        <div class="brand">— DIOR</div>
-        <div class="name">Miss Dior</div>
-        <div class="sub">迪奥小姐</div>
+        <div class="brand" id="perfumeBrand">— DIOR</div>
+        <div class="name" id="perfumeName">Miss Dior</div>
+        <div class="sub" id="perfumeSub">迪奥小姐</div>
       </div>
       <div class="img-wrap">
-        <img id="perfumeImg" src="miss-dior.jpg" alt="Miss Dior">
+        <img id="perfumeImg" src="missdior.png" alt="香水">
       </div>
       <div class="nav">
         <button id="prev">‹</button>
@@ -209,17 +208,21 @@
     </div>
   </div>
 
-  <!-- 详情弹窗 -->
   <div class="modal-mask" id="mask">
     <div class="modal-content" id="modalBox">
-      <!-- 你的香水详情内容 -->
     </div>
   </div>
 
   <script>
+    // 与本地文件名一一对应全部7款香水
     const list = [
-      { src: "miss-dior.jpg", brand: "— DIOR", name: "Miss Dior", sub: "迪奥小姐" },
-      { src: "xxx.jpg", brand: "— XXX", name: "XXX", sub: "XXX" }
+      { src: "missdior.png", brand: "— DIOR", name: "Miss Dior", sub: "迪奥小姐" },
+      { src: "libre.png", brand: "— YSL", name: "Libre", sub: "自由之水" },
+      { src: "chanel5.png", brand: "— CHANEL", name: "N°5", sub: "香奈儿五号" },
+      { src: "byredo.png", brand: "— BYREDO", name: "Rose of No Man's Land", sub: "无人之境" },
+      { src: "nile.png", brand: "— HERMÈS", name: "Un Jardin sur le Nil", sub: "尼罗河花园" },
+      { src: "passage.png", brand: "— L'ARTISAN", name: "Passage d'Enfer", sub: "冥府之路" },
+      { src: "tamdao.png", brand: "— DIptyque", name: "Tam Dao", sub: "檀道" }
     ];
     let idx = 0;
     const img = document.getElementById("perfumeImg");
@@ -228,13 +231,21 @@
     const fsBtn = document.getElementById("fsBtn");
     const mask = document.getElementById("mask");
     const modalBox = document.getElementById("modalBox");
+    const perfumeBrand = document.getElementById("perfumeBrand");
+    const perfumeName = document.getElementById("perfumeName");
+    const perfumeSub = document.getElementById("perfumeSub");
+
+    img.onerror = function(){
+      console.error("图片加载失败：", this.src);
+      this.alt = "图片加载失败，请检查文件名";
+    }
 
     function render() {
       const item = list[idx];
       img.src = item.src;
-      document.querySelector(".info .brand").innerText = item.brand;
-      document.querySelector(".info .name").innerText = item.name;
-      document.querySelector(".info .sub").innerText = item.sub;
+      perfumeBrand.innerText = item.brand;
+      perfumeName.innerText = item.name;
+      perfumeSub.innerText = item.sub;
     }
     prev.onclick = () => {
       idx = (idx - 1 + list.length) % list.length;
@@ -259,33 +270,24 @@
       }
     };
 
-    // ✅ 空白遮罩关闭：touchend，响应更快
     mask.addEventListener("touchend", (e) => {
       if (e.target === mask) mask.style.display = "none";
     }, { passive:true });
     mask.addEventListener("click", (e) => {
       if (e.target === mask) mask.style.display = "none";
     });
-    // 内容区域阻止冒泡，点里面不会关闭
     modalBox.addEventListener("touchend", e => e.stopPropagation(), { passive:true });
     modalBox.addEventListener("click", e => e.stopPropagation());
 
-    let sx = 0,
-      ex = 0;
-    document.addEventListener(
-      "touchstart",
-      (e) => (sx = e.changedTouches[0].screenX),
-      { passive: true }
-    );
-    document.addEventListener(
-      "touchend",
-      (e) => {
-        ex = e.changedTouches[0].screenX;
-        if (sx - ex > 40) next.click();
-        if (ex - sx > 40) prev.click();
-      },
-      { passive: true }
-    );
+    let sx = 0, ex = 0;
+    document.addEventListener("touchstart", (e) => {
+      sx = e.changedTouches[0].screenX;
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      ex = e.changedTouches[0].screenX;
+      if (sx - ex > 40) next.click();
+      if (ex - sx > 40) prev.click();
+    }, { passive: true });
 
     render();
   </script>
