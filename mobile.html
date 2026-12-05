@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>香水档案馆 - 手机横屏版</title>
+    <link href="https://miaoda.feishu.cn/fonts/css2?family=Playfair+Display:ital,wght@0,400;0,700&family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; padding: 0; background-color: #8E9299; overflow: hidden; touch-action: none; font-family: 'Noto Sans SC', sans-serif; transition: background-color 1s ease; }
+        #p5-background { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+        #three-canvas { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; transition: opacity 0.6s ease; }
+
+        #exhibit-label { position: absolute; top: 60px; left: 70px; color: #1A2A40; pointer-events: none; z-index: 10; display: flex; flex-direction: column; transition: opacity 0.5s ease; }
+        .brand-name { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 700; letter-spacing: 5px; color: #1A2A40; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 15px; }
+        .brand-name::before { content: ''; display: block; width: 25px; height: 2px; background-color: #1A2A40; }
+        .name-en { font-family: 'Playfair Display', serif; font-style: italic; font-size: 52px; font-weight: 400; margin: 0; line-height: 1.1; color: #2C3E50; }
+        .name-cn { font-family: 'Noto Serif SC', serif; font-size: 20px; font-weight: 700; color: #557088; margin-top: 10px; letter-spacing: 2px; }
+
+        #gallery-book { position: absolute; top: 50%; right: 5%; transform: translateY(-50%) translateX(150px); width: 820px; height: 620px; background-color: #F8F6F0; border-radius: 4px; box-shadow: -15px 20px 60px rgba(0,0,0,0.4); display: flex; opacity: 0; pointer-events: none; transition: transform 0.9s cubic-bezier(0.19,1,0.22,1), opacity 0.6s ease; z-index: 10; overflow: hidden; }
+        #gallery-book.active { transform: translateY(-50%) translateX(0); opacity: 1; pointer-events: auto; }
+        #gallery-book.immersive { transform: translateY(-50%) scale(0.9) translateX(100px); opacity: 0 !important; pointer-events: none; }
+        #gallery-book::before { content: ''; position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 1; }
+        #gallery-book::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 60px; transform: translateX(-50%); background: linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.04) 40%, rgba(0,0,0,0.08) 50%, rgba(0,0,0,0.04) 60%, rgba(0,0,0,0) 100%); pointer-events: none; z-index: 2; }
+
+        .page { flex: 1; padding: 50px 50px 76px 50px; display: flex; flex-direction: column; position: relative; z-index: 3; }
+        .page-left { padding-right: 50px; }
+        .page-right { padding-left: 50px; }
+        .card-brand { font-family: 'Playfair Display', serif; font-size: 15px; letter-spacing: 4px; color: #888; margin-bottom: 25px; }
+        .card-title-cn { font-family: 'Noto Serif SC', serif; font-size: 42px; font-weight: 700; color: #1A2A40; margin: 0 0 10px 0; line-height: 1.2; letter-spacing: 2px; }
+        .card-title-en { font-family: 'Playfair Display', serif; font-style: italic; font-size: 24px; color: #557088; margin-bottom: 35px; }
+        .card-divider { width: 40px; height: 2px; background: #1A2A40; margin-bottom: 25px; opacity: 0.2; }
+        .card-story { font-size: 15px; line-height: 2.2; color: #444; text-align: justify; font-weight: 300; }
+        .card-profile-title { font-family: 'Playfair Display', serif; font-size: 15px; letter-spacing: 4px; color: #999; text-transform: uppercase; margin-bottom: 40px; border-bottom: 1px solid rgba(0,0,0,0.08); padding-bottom: 12px; }
+        .note-item { margin-bottom: 30px; }
+        .note-header { display: flex; align-items: baseline; margin-bottom: 8px; }
+        .note-cn { font-family: 'Noto Serif SC', serif; font-size: 18px; font-weight: 700; color: #1A2A40; margin-right: 10px; }
+        .note-en { font-family: 'Playfair Display', serif; font-size: 12px; color: #999; letter-spacing: 2px; }
+        .note-content { font-size: 14px; line-height: 1.8; color: #444; font-weight: 300; }
+
+        #experience-btn { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); padding: 15px 40px; background: #1A2A40; border: none; border-radius: 30px; font-family: 'Playfair Display','Noto Serif SC',serif; font-size: 16px; color: #fff; cursor: pointer; z-index: 9999; display: none; flex-direction: column; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); transition: transform 0.3s, background 0.3s; }
+        #experience-btn:hover { background: #2C3E50; transform: translateX(-50%) scale(1.05); }
+        #experience-btn span { font-size: 12px; letter-spacing: 2px; color: #aaa; margin-top: 4px; }
+        #return-btn { position: absolute; top: 40px; right: 40px; color: #fff; font-size: 14px; letter-spacing: 2px; cursor: pointer; z-index: 9999; display: none; border: 1px solid rgba(255,255,255,0.4); padding: 10px 24px; border-radius: 30px; background: rgba(255,255,255,0.1); backdrop-filter: blur(5px); transition: background 0.3s; }
+        #return-btn:hover { background: rgba(255,255,255,0.2); }
+        #ui-text { position: absolute; bottom: 30px; width: 100%; text-align: center; color: rgba(255,255,255,0.4); font-size: 13px; letter-spacing: 4px; pointer-events: none; z-index: 10; transition: opacity 0.5s; }
+        body.focused #ui-text { color: rgba(255,255,255,0.6); }
+        body.archive #ui-text { display: none; }
+
+        /* ===== 手机横屏适配 ===== */
+        #rotate-tip { position: fixed; inset: 0; z-index: 99999; background: #1A2A40; color: #F8F6F0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
+        #rotate-tip .rotate-icon { font-size: 54px; animation: rotateHint 1.6s ease-in-out infinite; }
+        @keyframes rotateHint { 0%,20% { transform: rotate(0); } 60%,100% { transform: rotate(90deg); } }
+        #rotate-tip .rotate-title { font-family: 'Noto Serif SC', serif; font-size: 22px; letter-spacing: 4px; }
+        #rotate-tip .rotate-sub { font-size: 14px; color: rgba(248,246,240,0.65); letter-spacing: 2px; line-height: 1.8; }
+
+        /* 横屏手机：视口高度有限，压缩档案卡片与文字 */
+        @media (max-height: 560px) and (orientation: landscape) {
+            #exhibit-label { top: 24px; left: 24px; }
+            .brand-name { font-size: 12px; letter-spacing: 3px; margin-bottom: 6px; }
+            .name-en { font-size: 30px; }
+            .name-cn { font-size: 14px; margin-top: 6px; }
+            #gallery-book { width: min(94vw, 780px); height: 84vh; right: 3%; }
+            .page { padding: 22px 26px 64px 26px; }
+            .page-left { padding-right: 26px; }
+            .page-right { padding-left: 26px; }
+            .card-brand { font-size: 12px; margin-bottom: 14px; }
+            .card-title-cn { font-size: 26px; }
+            .card-title-en { font-size: 17px; margin-bottom: 18px; }
+            .card-divider { margin-bottom: 16px; }
+            .card-story { font-size: 13px; line-height: 1.9; }
+            .card-profile-title { font-size: 12px; margin-bottom: 22px; padding-bottom: 8px; }
+            .note-item { margin-bottom: 18px; }
+            .note-cn { font-size: 15px; }
+            .note-content { font-size: 12.5px; line-height: 1.6; }
+            #experience-btn { bottom: 14px; padding: 11px 28px; font-size: 14px; }
+            #return-btn { top: 20px; right: 20px; padding: 8px 18px; font-size: 12px; }
+            #ui-text { bottom: 16px; font-size: 11px; letter-spacing: 2px; }
+        }
+    </style>
+    <script src="https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://fastly.jsdelivr.net/npm/p5@1.6.0/lib/p5.min.js"></script>
+</head>
+<body>
+
+    <div id="rotate-tip">
+        <div class="rotate-icon">📱</div>
+        <div class="rotate-title">请横屏观看</div>
+        <div class="rotate-sub">将手机旋转至横屏<br>以获得完整的沉浸体验</div>
+    </div>
+
+    <div id="p5-background"></div>
+    <div id="three-canvas"></div>
+
+    <div id="exhibit-label">
+        <div class="brand-name" id="label-brand">CHANEL</div>
+        <h1 class="name-en" id="label-name-en">N°5</h1>
+        <div class="name-cn" id="label-name-cn">香奈儿五号</div>
+    </div>
+
+    <div id="gallery-book">
+        <div class="page page-left">
+            <div class="card-brand" id="card-brand">CHANEL</div>
+            <div class="card-title-cn" id="card-cn">香奈儿五号</div>
+            <div class="card-title-en" id="card-en">N°5</div>
+            <div class="card-divider"></div>
+            <div class="card-story" id="card-story"></div>
+        </div>
+        <div class="page page-right">
+            <div class="card-profile-title">Fragrance Profile</div>
+            <div class="note-item"><div class="note-header"><span class="note-cn">前调</span><span class="note-en">TOP</span></div><div class="note-content" id="note-top"></div></div>
+            <div class="note-item"><div class="note-header"><span class="note-cn">中调</span><span class="note-en">HEART</span></div><div class="note-content" id="note-mid"></div></div>
+            <div class="note-item"><div class="note-header"><span class="note-cn">后调</span><span class="note-en">BASE</span></div><div class="note-content" id="note-base"></div></div>
+        </div>
+    </div>
+
+    <button id="experience-btn">Experience the Scent<span>沉浸体验</span></button>
+    <div id="return-btn">退出沉浸</div>
+    <div id="ui-text">左右滑动浏览 / 点击查看档案</div>
+
+<script>
+// ==========================================
+// 1. 香水数据
+// ==========================================
+const perfumeData = {
+    'chanel5': {
+        brand: 'CHANEL', en: 'N°5', cn: '香奈儿五号',
+        story: '一瓶打破传统的抽象花香，用乙醛与复合花香取代了单一的玫瑰，将女性的独立与优雅，如同一件极简的高定外套般穿在身上。',
+        top: '醛、格拉斯橙花、依兰、佛手柑', mid: '格拉斯茉莉、五月玫瑰、鸢尾花', base: '檀香木、波旁香根草、香草、麝香',
+        bgArchiveColor: '#E8D4B6', bgImmerseColor: '#0a0a0a', shape: 'jasmine'
+    },
+    'nile': {
+        brand: 'HERMÈS', en: 'Un Jardin Sur Le Nil', cn: '尼罗河花园',
+        story: '灵感源自尼罗河畔的生机，是一场绿意与水波交织的感官漫步。青芒果的酸涩与水生睡莲的清透，仿佛置身于阳光充沛的异国河岸。',
+        top: '青芒果、葡萄柚、胡萝卜', mid: '尼罗河睡莲、青草香气、风信子', base: '梧桐、乳香、麝香',
+        bgArchiveColor: '#B2D8C6', bgImmerseColor: '#030807', shape: 'waterLily'
+    },
+    'libre': {
+        brand: 'YSL', en: 'Libre', cn: '自由之水',
+        story: '打破常规的刚柔并济，像是一袭高定吸烟装。冷冽的薰衣草与炙热的橙花猛烈碰撞，展现出极具攻击性又迷人的现代女性锋芒。',
+        top: '柑橘、黑加仑、苦橙叶、薰衣草', mid: '茉莉、橙花、薰衣草', base: '香草、麝香、雪松',
+        bgArchiveColor: '#B5C7D9', bgImmerseColor: '#0a111a', shape: 'lavender'
+    },
+    'missdior': {
+        brand: 'DIOR', en: 'Miss Dior', cn: '迪奥小姐',
+        story: '千鸟格纹与繁花交织，是浪漫主义的极致表达。格拉斯玫瑰与牡丹的甜美交织，充满了法式浪漫与不可救药的少女心。',
+        top: '血橙、柑橘', mid: '格拉斯玫瑰、牡丹', base: '广藿香、白麝香',
+        bgArchiveColor: '#F5D6E0', bgImmerseColor: '#1a0d12', shape: 'roseSweet'
+    },
+    'tamdao': {
+        brand: 'DIPTYQUE', en: 'Tam Dao', cn: '谭道',
+        story: '一缕深邃的檀木香气，仿佛置身于东南亚静谧的寺庙。檀香木的温润与袅袅焚香交织，能瞬间抚平焦躁，寻求内心的极致平和。',
+        top: '玫瑰、桃金娘、柏树', mid: '檀香木、雪松', base: '琥珀、白麝香、巴西红木',
+        bgArchiveColor: '#D1C7B8', bgImmerseColor: '#14100c', shape: 'sandal'
+    },
+    'byredo': {
+        brand: 'BYREDO', en: "Rose of No Man's Land", cn: '无人区玫瑰',
+        story: '粉红胡椒与玫瑰的碰撞，在荒芜之地开出最冷艳、最坚定的一朵花。它不是娇滴滴的温室花朵，而是带有纸莎草清冷的坚韧玫瑰。',
+        top: '粉红胡椒、土耳其玫瑰', mid: '树莓花、土耳其玫瑰', base: '纸莎草、琥珀',
+        bgArchiveColor: '#D9C1C9', bgImmerseColor: '#141212', shape: 'roseCold'
+    },
+    'passage': {
+        brand: "L'ARTISAN", en: "Passage d'Enfer", cn: '冥府之路',
+        story: '焚香与百合的结合，如同一场跨越生死的静谧对话。空灵的木香与安息香缓缓升腾，带有一种超越世俗的神圣感与孤寂感。',
+        top: '百合、芦荟木、野百合、麝香', mid: '芦荟木、玫瑰、茉莉', base: '檀香木、安息香',
+        bgArchiveColor: '#E0E0E3', bgImmerseColor: '#0d0d0f', shape: 'lilyWhite'
+    }
+};
+const imageNames = ['chanel5', 'nile', 'libre', 'missdior', 'tamdao', 'byredo', 'passage'];
+
+const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const PARTICLE_SCALE = IS_TOUCH ? 0.5 : 1;
+
+function hexToRgb(hex) {
+    hex = hex.replace('#', '');
+    return [parseInt(hex.slice(0,2),16), parseInt(hex.slice(2,4),16), parseInt(hex.slice(4,6),16)];
+}
+function mixArr(c1, c2, t) {
+    return [Math.round(c1[0]+(c2[0]-c1[0])*t), Math.round(c1[1]+(c2[1]-c1[1])*t), Math.round(c1[2]+(c2[2]-c1[2])*t)];
+}
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+function rand(a,b){ return a+Math.random()*(b-a); }
+
+// ==========================================
+// 2. Three.js 3D 瓶身画廊
+// ==========================================
+let appState = 0;
+let scene, camera, renderer;
+let perfumes = [];
+let selectedPerfume = null;
+let currentIndex = 0, targetIndex = 0;
+const spacing = 4.5, totalPerfumes = 7;
+
+function createShadowTexture() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'rgba(0,0,0,0.7)'); g.addColorStop(0.4,'rgba(0,0,0,0.25)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c);
+}
+const shadowTexture = createShadowTexture();
+
+function initThree() {
+    scene = new THREE.Scene();
+    const aspect0 = window.innerWidth/window.innerHeight;
+    const camZ0 = aspect0 < 1.4 ? 14 : 12;
+    camera = new THREE.PerspectiveCamera(40, aspect0, 0.1, 100);
+    camera.position.set(0,1.0,camZ0); camera.lookAt(0,0.2,0);
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.getElementById('three-canvas').appendChild(renderer.domElement);
+
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-40,-3.5,0), new THREE.Vector3(40,-3.5,0)]);
+    scene.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.1 })));
+
+    const tl = new THREE.TextureLoader();
+    for (let i = 0; i < totalPerfumes; i++) {
+        tl.load(`./${imageNames[i]}.png`, function(texture) {
+            const aspect = texture.image.width / texture.image.height;
+            const ph = 4.8, pw = ph * aspect;
+            const mesh = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph),
+                new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+            const sm = new THREE.Mesh(new THREE.PlaneGeometry(pw*1.3, pw*0.6),
+                new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, opacity: 0.9 }));
+            sm.rotation.x = -Math.PI/2; sm.position.y = -ph/2 - 0.15; sm.position.z = -0.1;
+            const group = new THREE.Group(); group.add(mesh); group.add(sm);
+            group.userData = { id: i, name: imageNames[i] };
+            scene.add(group); perfumes[i] = group;
+        });
+    }
+}
+
+function animateThree() {
+    requestAnimationFrame(animateThree);
+    if (!renderer || appState === 2) return;
+    currentIndex += (targetIndex - currentIndex) * 0.08;
+    if (appState === 0) {
+        const vi = Math.round(currentIndex);
+        if (vi >= 0 && vi < totalPerfumes) updateLabel(vi);
+    }
+    perfumes.forEach((group, i) => {
+        if (!group) return;
+        let tX, tY, tZ, tOp, tSc;
+        if (appState === 1) {
+            if (group === selectedPerfume) { tX=-5.0; tY=0.2; tZ=-1.0; tSc=0.9; tOp=1.0; group.rotation.y=0; }
+            else { tX=group.position.x; tY=group.position.y; tZ=group.position.z; tSc=group.scale.x; tOp=0; }
+        } else {
+            const off = i - currentIndex;
+            tX=off*spacing; tY=0; tZ=-Math.abs(off)*3.0;
+            tOp=Math.max(0,1-Math.abs(off)*0.35); tSc=Math.max(0.5,1-Math.abs(off)*0.2);
+            group.rotation.y = off*-0.2;
+        }
+        group.position.x += (tX-group.position.x)*0.1;
+        group.position.y += (tY-group.position.y)*0.1;
+        group.position.z += (tZ-group.position.z)*0.1;
+        group.scale.x += (tSc-group.scale.x)*0.1;
+        group.scale.y += (tSc-group.scale.y)*0.1;
+        const b = group.children[0]; if (b && b.material) b.material.opacity += (tOp-b.material.opacity)*0.1;
+        const s = group.children[1]; if (s && s.material) s.material.opacity = appState!==0 ? 0 : b.material.opacity*0.9;
+    });
+    renderer.render(scene, camera);
+}
+
+// ==========================================
+// 3. p5 可视化（底层物理沿用 v4 原版睡莲）
+// ==========================================
+let currentScene = null;
+let currentTheme = null;
+let gTime = 0, gIntro = 0;
+
+const SPRING = 0.006;
+const DAMP = 0.92;
+const MOUSE_R = 150;
+
+class Particle {
+    constructor(p, opts) {
+        opts = opts || {};
+        this.p = p;
+
+        this.direct = opts.direct || false;
+        this.cx = opts.cx !== undefined ? opts.cx : p.width/2;
+        this.cy = opts.cy !== undefined ? opts.cy : p.height/2;
+        this.ang = opts.ang !== undefined ? opts.ang : 0;
+        this.rad = opts.rad || 0;
+        this.tx = opts.tx || 0;
+        this.ty = opts.ty || 0;
+
+        this.vx = 0; this.vy = 0;
+        if (opts.fromOutside) {
+            // v4 原版：从屏外很远的地方缓缓飞入
+            const ang0 = p.random(p.TWO_PI);
+            this.x = p.width/2 + Math.cos(ang0)*p.width;
+            this.y = p.height/2 + Math.sin(ang0)*p.height;
+        } else {
+            // 就近出生，避免暗色系款粒子长时间停留在屏外导致黑屏
+            let hx, hy;
+            if (this.direct) { hx=this.tx; hy=this.ty; }
+            else { hx=this.cx+Math.cos(this.ang)*this.rad; hy=this.cy+Math.sin(this.ang)*this.rad; }
+            this.x = hx + rand(-18,18);
+            this.y = hy + rand(-18,18);
+        }
+
+        this.color = opts.color || [255,255,255];
+        this.size = opts.size || p.random(1, 2.5);
+        this.noiseOffset = p.random(1000);
+        this.opacity = 0;
+        this.stiffness = opts.stiffness !== undefined ? opts.stiffness : 1.0;
+        this.recovery = opts.recovery || 1.0;
+        this.blend = opts.blend || 'ADD';   // 暗色系可用 BLEND 保底可见
+    }
+    update(p, breathe, intro, mx, my, time) {
+        let baseTx, baseTy;
+        if (this.direct) {
+            baseTx = this.tx; baseTy = this.ty;
+        } else {
+            const currentR = this.rad * breathe * intro;
+            baseTx = this.cx + Math.cos(this.ang) * currentR;
+            baseTy = this.cy + Math.sin(this.ang) * currentR;
+        }
+        const n = p.noise(this.noiseOffset, time * 0.5);
+        const flowAngle = p.map(n, 0, 1, 0, p.TWO_PI);
+        const tx = baseTx + Math.cos(flowAngle) * 5;
+        const ty = baseTy + Math.sin(flowAngle) * 5;
+
+        const dx = tx - this.x, dy = ty - this.y;
+        this.vx += dx * SPRING * this.recovery;
+        this.vy += dy * SPRING * this.recovery;
+        this.vx *= DAMP; this.vy *= DAMP;
+
+        const d = p.dist(this.x, this.y, mx, my);
+        if (d < MOUSE_R && d > 0.01) {
+            const force = p.map(d, 0, MOUSE_R, 3, 0) * this.stiffness;
+            const a = Math.atan2(this.y - my, this.x - mx);
+            this.vx += Math.cos(a) * force;
+            this.vy += Math.sin(a) * force;
+        }
+
+        this.x += this.vx; this.y += this.vy;
+        if (this.opacity < 255) this.opacity += 3;
+    }
+    display(p) {
+        const c = this.color;
+        p.fill(c[0], c[1], c[2], this.opacity * 0.15);
+        p.ellipse(this.x, this.y, this.size * 4);
+        p.fill(c[0], c[1], c[2], this.opacity * 0.8);
+        p.ellipse(this.x, this.y, this.size);
+    }
+}
+
+class Scene {
+    constructor(p) { this.p = p; this.particles = []; }
+    resize(w,h) { this.cx=w/2; this.cy=h/2; }
+    spawn(p) {}
+    update(p, intro, breathe, time) {
+        for (let pt of this.particles) pt.update(p, breathe, intro, p.mouseX, p.mouseY, time);
+    }
+    drawBackground(p) {}
+    drawForeground(p) {
+        p.blendMode(p.ADD);
+        for (let pt of this.particles) if (pt.blend !== 'BLEND') pt.display(p);
+        p.blendMode(p.BLEND);
+        for (let pt of this.particles) if (pt.blend === 'BLEND') pt.display(p);
+        p.blendMode(p.BLEND);
+    }
+    draw(p) { this.drawBackground(p); this.drawForeground(p); }
+}
+
+// --- 尼罗河花园 · 水生睡莲（v4 原版 + 空心环形涟漪）---
+class LotusScene extends Scene {
+    resize(w,h) { this.cx=w/2; this.cy=h/2; this.maxR=Math.min(w,h)*0.38; }
+    spawn(p) {
+        this.particles = [];
+        const c1=[20,80,70], c2=[80,200,180], c3=[200,240,230], c4=[255,210,150];
+        for (let i=0; i<Math.round(2000*PARTICLE_SCALE); i++) {
+            const angle = p.random(p.TWO_PI);
+            const layer = p.random(1);
+            let r, col;
+            if (layer < 0.6) {
+                const shape = Math.abs(p.cos(angle*4));
+                r = this.maxR * (0.7 + 0.3 * p.pow(shape, 1.5));
+                col = mixArr(c1, c2, p.random(0.5,1.0));
+            } else if (layer < 0.9) {
+                const shape = Math.abs(p.sin(angle*4 + p.PI/4));
+                r = this.maxR * 0.6 * (0.7 + 0.3 * p.pow(shape, 1.5));
+                col = mixArr(c2, c3, p.random(0.3,0.9));
+            } else {
+                r = this.maxR * 0.25 * Math.sqrt(p.random(1));
+                col = mixArr(c3, c4, p.random(0.5,1.0));
+            }
+            this.particles.push(new Particle(p, {
+                cx:this.cx, cy:this.cy, ang:angle, rad:r,
+                color:col, size:p.random(1,2.5), fromOutside:true
+            }));
+        }
+        this.ripples=[];
+        for(let i=0;i<5;i++) this.ripples.push({x:rand(0,p.width),y:rand(0,p.height),r:rand(30,80),life:rand(0,200),speed:rand(0.4,0.9)});
+    }
+    drawBackground(p){
+        p.blendMode(p.ADD);
+        for(let r of this.ripples){
+            r.life++; r.r+=r.speed;
+            if(r.r>260){r.r=20;r.x=rand(0,p.width);r.y=rand(0,p.height);}
+            p.noFill(); p.stroke(130,200,180,clamp(200-r.r,40,180)); p.strokeWeight(1.4);
+            p.ellipse(r.x,r.y,r.r*2,r.r*1.2);
+        }
+    }
+}
+
+// --- 香奈儿五号 · 重瓣茉莉；背景：淡金灰斜向细光线 + 淡金尘埃 ---
+class JasmineScene extends Scene {
+    resize(w,h) { this.cx=w/2; this.cy=h/2; this.R=Math.min(w,h)*0.20; }
+    spawn(p) {
+        this.particles = [];
+        const N=Math.round(1200*PARTICLE_SCALE);
+        for (let i=0;i<N;i++){
+            const a=(i*137.5)*p.PI/180, r=Math.sqrt(i/N)*this.R;
+            const t=r/this.R;
+            let col, stiff;
+            if (t<0.12) { col=[252,220,110]; stiff=0.12; }
+            else if (t<0.35) { col=[242,244,246]; stiff=0.18; }
+            else { col=[250,251,252]; stiff=1.0; }
+            this.particles.push(new Particle(p, {
+                cx:this.cx, cy:this.cy, ang:a, rad:r,
+                color:col, size:p.random(1,2.5), stiffness:stiff
+            }));
+        }
+        this.lightRays=[];
+        for(let i=0;i<4;i++){
+            this.lightRays.push({
+                x1:rand(0,p.width), y1:rand(0,p.height),
+                len:rand(260,460), ang:rand(-0.6,0.6),
+                w:rand(1.2,2.4), a:rand(0,p.TWO_PI), s:rand(0.002,0.005),
+                c:[rand(140,160),rand(120,140),rand(90,110)]
+            });
+        }
+        this.dust=[];
+        for(let i=0;i<50;i++) this.dust.push({x:rand(0,p.width),y:rand(0,p.height),r:rand(1,2.4),vx:rand(-0.08,0.08),vy:rand(-0.08,0.08),a:rand(0,p.TWO_PI),s:rand(0.004,0.012)});
+    }
+    drawBackground(p){
+        p.blendMode(p.ADD);
+        for(let r of this.lightRays){
+            r.a+=r.s;
+            const alpha=clamp(30+Math.sin(r.a)*14,14,44);
+            p.stroke(r.c[0],r.c[1],r.c[2],alpha);
+            p.strokeWeight(r.w); p.noFill();
+            p.line(r.x1, r.y1, r.x1+Math.cos(r.ang)*r.len, r.y1+Math.sin(r.ang)*r.len);
+        }
+        p.noStroke();
+        for(let dp of this.dust){
+            dp.x+=dp.vx; dp.y+=dp.vy; dp.a+=dp.s;
+            if(dp.x<0)dp.x=p.width; if(dp.x>p.width)dp.x=0;
+            if(dp.y<0)dp.y=p.height; if(dp.y>p.height)dp.y=0;
+            const alpha=clamp(90+Math.sin(dp.a)*40,40,130);
+            p.fill(238,218,168,alpha);
+            p.ellipse(dp.x,dp.y,dp.r,dp.r);
+        }
+    }
+}
+
+// --- 自由之水 · 单支紫色薰衣草 ---
+class LavenderScene extends Scene {
+    resize(w,h) {
+        this.cx=w/2; this.cy=h/2;
+        this.stemH=Math.min(w,h)*0.42;
+        this.topY=this.cy-this.stemH*0.5; this.botY=this.cy+this.stemH*0.5;
+    }
+    spawn(p) {
+        this.particles=[];
+        const stemPts=90;
+        for(let i=0;i<stemPts;i++){
+            const t=i/stemPts, y=p.lerp(this.topY,this.botY,t);
+            const x=this.cx+Math.sin(t*p.PI*1.3)*14;
+            this.particles.push(new Particle(p, {
+                direct:true, tx:x, ty:y, color:[90,80,95], size:3.0, stiffness:0.1, recovery:0.6
+            }));
+        }
+        const clusters=[
+            {t:0.10,n:56,r:18},{t:0.20,n:48,r:16},{t:0.30,n:40,r:14},
+            {t:0.42,n:30,r:12},{t:0.55,n:20,r:10},{t:0.68,n:12,r:8},{t:0.82,n:5,r:6}
+        ];
+        for(let c of clusters){
+            const y=p.lerp(this.topY,this.botY,c.t);
+            const sx=this.cx+Math.sin(c.t*p.PI*1.3)*14;
+            for(let i=0;i<c.n;i++){
+                const a=Math.random()*p.TWO_PI, r=Math.sqrt(Math.random())*c.r;
+                const x=sx+Math.cos(a)*r, yy=y+Math.sin(a)*r*0.7;
+                const rd=Math.random();
+                const col=rd<0.25?[120,110,160]:rd<0.7?[155,145,195]:[185,175,215];
+                this.particles.push(new Particle(p, {
+                    direct:true, tx:x, ty:yy, color:col, size:p.random(1,2.5), stiffness:1.0
+                }));
+            }
+        }
+        this.ribbons=[];
+        for(let i=0;i<5;i++) this.ribbons.push({x:rand(0,p.width),y:rand(0,p.height),phase:rand(0,p.TWO_PI),amp:rand(30,60),freq:rand(0.01,0.02)});
+    }
+    drawBackground(p){
+        p.blendMode(p.ADD);
+        p.noFill(); p.stroke(170,150,210,80); p.strokeWeight(10);
+        for(let r of this.ribbons){
+            r.phase+=0.01;
+            p.beginShape();
+            for(let x=0;x<p.width;x+=12){
+                const y=r.y+Math.sin((x+r.phase*400)*r.freq)*r.amp;
+                p.vertex(x,y);
+            }
+            p.endShape();
+        }
+        p.noStroke();
+        for(let i=0;i<60;i++){
+            const x=(i*137.5+gTime*30)%p.width, y=(i*67.3+gTime*15)%p.height;
+            p.fill(210,220,240,90); p.ellipse(x,y,2,2);
+        }
+    }
+}
+
+// --- 迪奥小姐 · 甜美玫瑰；背景：微型粉红上升小气泡 ---
+class DiorRoseScene extends Scene {
+    resize(w,h) { this.cx=w/2; this.cy=h/2; this.R=Math.min(w,h)*0.24; }
+    spawn(p) {
+        this.particles=[];
+        const N=Math.round(1300*PARTICLE_SCALE);
+        for(let i=0;i<N;i++){
+            const a=(i*131)*p.PI/180, r=Math.sqrt(i/N)*this.R;
+            const t=r/this.R;
+            let col, stiff;
+            if(t<0.18){ col=[255,230,210]; stiff=0.18; }
+            else if(t<0.55){ col=[255,190,150]; stiff=0.3; }
+            else { col=[255,140,120]; stiff=1.0; }
+            this.particles.push(new Particle(p, {
+                cx:this.cx, cy:this.cy, ang:a, rad:r,
+                color:col, size:p.random(1,2.5), stiffness:stiff, recovery:1.3
+            }));
+        }
+        this.bubbles=[];
+        for(let i=0;i<24;i++) this.bubbles.push({x:rand(0,p.width),y:rand(p.height*0.3,p.height),r:rand(4,9),v:rand(0.2,0.5),phase:rand(0,p.TWO_PI)});
+    }
+    drawBackground(p){
+        p.blendMode(p.ADD);
+        for(let b of this.bubbles){
+            b.y-=b.v; b.phase+=0.04;
+            if(b.y<-30){b.y=p.height+20;b.x=rand(0,p.width);}
+            const rr=b.r+Math.sin(b.phase)*1;
+            p.noStroke(); p.fill(255,200,180,60); p.ellipse(b.x,b.y,rr*2,rr*2);
+        }
+    }
+}
+
+// --- 无人区玫瑰 · 冷艳薄皮玫瑰；背景：冷灰粉破碎纸痕 + 盐晶颗粒；粒子 BLEND 保底可见 ---
+class PomeRoseScene extends Scene {
+    resize(w,h) { this.cx=w/2; this.cy=h/2; this.R=Math.min(w,h)*0.24; }
+    spawn(p) {
+        this.particles=[];
+        const N=Math.round(1300*PARTICLE_SCALE);
+        for(let i=0;i<N;i++){
+            const a=(i*131)*p.PI/180, r=Math.sqrt(i/N)*this.R;
+            const t=r/this.R;
+            let col, stiff;
+            if(t<0.08){ col=[236,233,239]; stiff=0.12; }
+            else if(t<0.45){ col=[202,180,192]; stiff=0.7; }
+            else { col=[170,132,152]; stiff=1.0; }
+            this.particles.push(new Particle(p, {
+                cx:this.cx, cy:this.cy, ang:a, rad:r,
+                color:col, size:p.random(1.2,2.7), stiffness:stiff, recovery:0.55, blend:'BLEND'
+            }));
+        }
+        this.paperTrails=[];
+        for(let i=0;i<5;i++){
+            const y=rand(0,p.height);
+            this.paperTrails.push({
+                x1:rand(0,p.width*0.3), y1:y,
+                x2:rand(p.width*0.7,p.width), y2:y+rand(-40,40),
+                segs:Math.floor(rand(14,26)),
+                w:rand(1,2), a:rand(0,p.TWO_PI), s:rand(0.0015,0.004),
+                c:[rand(120,140),rand(110,130),rand(120,140)]
+            });
+        }
+        this.crystals=[];
+        for(let i=0;i<35;i++) this.crystals.push({x:rand(0,p.width),y:rand(0,p.height),r:rand(1,2.4),vx:rand(-0.1,0.1),vy:rand(-0.1,0.1),a:rand(0,p.TWO_PI),s:rand(0.005,0.014)});
+    }
+    drawBackground(p){
+        p.blendMode(p.ADD);
+        for(let t of this.paperTrails){
+            t.a+=t.s;
+            const alpha=clamp(26+Math.sin(t.a)*12,12,40);
+            p.stroke(t.c[0],t.c[1],t.c[2],alpha); p.strokeWeight(t.w); p.noFill();
+            p.beginShape();
+            for(let i=0;i<=t.segs;i++){
+                const k=i/t.segs;
+                const x=p.lerp(t.x1,t.x2,k)+Math.sin(k*p.PI*4+t.a)*6;
+                const y=p.lerp(t.y1,t.y2,k)+Math.cos(k*p.PI*3+t.a)*4;
+                p.vertex(x,y);
+            }
+            p.endShape();
+        }
+        p.noStroke();
+        for(let ic of this.crystals){
+            ic.x+=ic.vx; ic.y+=ic.vy; ic.a+=ic.s;
+            if(ic.x<0)ic.x=p.width; if(ic.x>p.width)ic.x=0;
+            if(ic.y<0)ic.y=p.height; if(ic.y>p.height)ic.y=0;
+            const alpha=clamp(100+Math.sin(ic.a)*40,40,140);
+            p.fill(212,210,216,alpha);
+            p.ellipse(ic.x,ic.y,ic.r,ic.r);
+        }
+    }
+}
+
+// --- 谭道 · 方正扁矩形檀木块 + 3 股 Blob 烟雾；背景：暗棕横向烟幕 + 暗金尘 ---
+class TamdaoScene extends Scene {
+    resize(w,h) {
+        this.cx=w/2; this.cy=h/2;
+        this.blockW=Math.min(w,h)*0.22; this.blockH=this.blockW*0.32;
+    }
+    spawn(p) {
+        this.particles=[];
+        for(let i=0;i<Math.round(1400*PARTICLE_SCALE);i++){
+            const nx=rand(-1,1), ny=rand(-1,1);
+            const x=this.cx + nx * this.blockW * 0.5;
+            const y=this.cy + 70 + ny * this.blockH * 0.5;
+            const c=mixArr([160,125,85],[110,82,60],Math.random());
+            this.particles.push(new Particle(p, {
+                direct:true, tx:x, ty:y, color:c, size:p.random(1,2.5), stiffness:0.1, recovery:0.6
+            }));
+        }
+        this.smoke=[];
+        for(let i=0;i<3;i++) this.smoke.push(this.newBlob(this.cx, this.cy+60, i));
+        this.bgSmokePlanes=[];
+        for(let i=0;i<3;i++){
+            this.bgSmokePlanes.push({
+                x:rand(0,p.width), y:rand(0,p.height), w:rand(220,420), h:rand(60,110),
+                phase:rand(0,p.TWO_PI), spd:rand(0.0015,0.0035)
+            });
+        }
+        this.dust=[];
+        for(let i=0;i<35;i++){
+            this.dust.push({x:rand(0,p.width),y:rand(0,p.height),r:rand(1,2),vx:rand(-0.15,0.15),vy:rand(-0.15,0.15)});
+        }
+    }
+    newBlob(x,y,idx){
+        return {x:x+rand(-40,40), y:y, vx:rand(-0.3,0.3), vy:rand(-0.6,-0.2),
+                r:rand(18,30), life:rand(0,200), maxLife:rand(160,260),
+                phase:rand(0,this.p.TWO_PI), amp:rand(4,9), idx:idx};
+    }
+    update(p, intro, breathe, time){
+        super.update(p, intro, breathe, time);
+        for(let b of this.smoke){
+            b.life++;
+            b.x+=b.vx+Math.sin(b.phase)*0.15; b.y+=b.vy; b.r+=0.04; b.phase+=0.04;
+            if(b.life>b.maxLife||b.y<60) Object.assign(b,this.newBlob(this.cx,this.cy+60,b.idx));
+            const d=Math.sqrt((b.x-p.mouseX)*(b.x-p.mouseX)+(b.y-p.mouseY)*(b.y-p.mouseY));
+            if(d<MOUSE_R && d>0.01){
+                const f=(1-d/MOUSE_R)*2.2;
+                b.x+=(b.x-p.mouseX)/d*f; b.y+=(b.y-p.mouseY)/d*f;
+            }
+        }
+        for(let dp of this.dust){
+            dp.x+=dp.vx; dp.y+=dp.vy;
+            if(dp.x<0)dp.x=p.width; if(dp.x>p.width)dp.x=0;
+            if(dp.y<0)dp.y=p.height; if(dp.y>p.height)dp.y=0;
+        }
+    }
+    drawBackground(p){
+        p.blendMode(p.ADD);
+        for(let pl of this.bgSmokePlanes){
+            pl.phase+=pl.spd;
+            const a=22 + Math.sin(pl.phase)*12;
+            p.noStroke(); p.fill(60,48,40,a);
+            p.ellipse(pl.x, pl.y, pl.w, pl.h);
+        }
+        p.noStroke();
+        for(let dp of this.dust){
+            p.fill(90,70,40,70);
+            p.ellipse(dp.x,dp.y,dp.r,dp.r);
+        }
+    }
+    drawForeground(p){
+        p.blendMode(p.ADD);
+        for(let pt of this.particles) pt.display(p);
+        for(let b of this.smoke){
+            const t=b.life/b.maxLife;
+            const alpha=clamp(180*(1-t),20,160);
+            const c=mixArr([170,156,144],[200,192,186],t);
+            p.noStroke(); p.fill(c[0],c[1],c[2],alpha);
+            p.beginShape();
+            const segs=28;
+            for(let i=0;i<=segs;i++){
+                const a=i/segs*p.TWO_PI, nr=b.r+Math.sin(a*4+b.phase)*b.amp;
+                p.vertex(b.x+Math.cos(a)*nr,b.y+Math.sin(a)*nr);
+            }
+            p.endShape(p.CLOSE);
+        }
+        p.blendMode(p.BLEND);
+    }
+}
+
+// --- 冥府之路 · 白百合；背景：冷灰白竖向断续烟线；粒子 BLEND 保底可见 ---
+class LilyScene extends Scene {
+    resize(w,h) { this.cx=w/2; this.cy=h/2; this.R=Math.min(w,h)*0.24; }
+    spawn(p) {
+        this.particles=[];
+        const R=this.R;
+        // 外轮 3 瓣：长、平展，宽大披针形
+        for(let pp=0;pp<3;pp++){
+            this.buildPetal(p, pp/3*p.TWO_PI, R, R*0.20, [176,170,178],[240,238,242], 200);
+        }
+        // 内轮 3 瓣：错开 60°，略短略窄略暗
+        for(let pp=0;pp<3;pp++){
+            this.buildPetal(p, pp/3*p.TWO_PI+p.PI/3, R*0.82, R*0.18, [160,154,164],[218,214,220], 130);
+        }
+        // 6 根伸出的花丝 + 顶端深褐紫花药
+        for(let k=0;k<6;k++){
+            const a=k/6*p.TWO_PI+p.PI/6;
+            const lean=rand(-0.2,0.2);
+            for(let i=0;i<14;i++){
+                const t=i/14;
+                const r=12+t*46;
+                const tx=this.cx+Math.cos(a+lean)*r, ty=this.cy+Math.sin(a+lean)*r - t*8;
+                const col=mixArr([150,142,146],[120,108,112],t);
+                this.particles.push(new Particle(p, {
+                    direct:true, tx:tx, ty:ty, color:col, size:2.2, stiffness:0.12, recovery:0.6, blend:'BLEND'
+                }));
+            }
+            const ar=58;
+            const ax=this.cx+Math.cos(a+lean)*ar, ay=this.cy+Math.sin(a+lean)*ar-8;
+            for(let j=0;j<10;j++){
+                this.particles.push(new Particle(p, {
+                    direct:true, tx:ax+rand(-4,4), ty:ay+rand(-3,3), color:[92,74,78], size:3.0, stiffness:0.12, recovery:0.6, blend:'BLEND'
+                }));
+            }
+        }
+        this.verticalSmokeLines=[];
+        for(let i=0;i<3;i++){
+            const x=rand(0,p.width);
+            this.verticalSmokeLines.push({
+                x:x, y1:rand(0,p.height*0.2), y2:rand(p.height*0.7,p.height),
+                segs:Math.floor(rand(18,32)),
+                w:rand(1.1,1.8), a:rand(0,p.TWO_PI), s:rand(0.0015,0.0035),
+                c:[rand(180,200),rand(178,198),rand(182,202)], amp:rand(8,14)
+            });
+        }
+    }
+    // 一枚宽大披针尖瓣：沿瓣长 u、横向按瓣宽轮廓铺成瓣面
+    buildPetal(p, baseA, len, wMax, cRoot, cTip, n) {
+        for(let i=0;i<n;i++){
+            const u=Math.pow(Math.random(),0.8);            // 根 → 尖
+            const v=Math.random()*2-1;                       // 横向 -1 ~ 1
+            const w=wMax*Math.sin(Math.PI*u);               // 瓣宽轮廓：根窄、中段宽、尖收尖
+            const off=v*w;
+            const r=u*len;
+            const tx=this.cx+Math.cos(baseA)*r-Math.sin(baseA)*off;
+            const ty=this.cy+Math.sin(baseA)*r+Math.cos(baseA)*off;
+            const col=mixArr(cRoot,cTip,u);
+            this.particles.push(new Particle(p, {
+                direct:true, tx:tx, ty:ty, color:col,
+                size:p.random(1.2,2.7), stiffness:u<0.3?0.18:1.0, blend:'BLEND'
+            }));
+        }
+    }
+    drawBackground(p){
+        p.blendMode(p.ADD);
+        for(let l of this.verticalSmokeLines){
+            l.a+=l.s;
+            const alpha=clamp(16+Math.sin(l.a)*8,8,24);
+            p.stroke(l.c[0],l.c[1],l.c[2],alpha); p.strokeWeight(l.w); p.noFill();
+            p.beginShape();
+            for(let i=0;i<=l.segs;i++){
+                const k=i/l.segs;
+                const x=l.x+Math.sin(k*p.PI*2+l.a)*l.amp;
+                const y=p.lerp(l.y1,l.y2,k);
+                p.vertex(x,y);
+            }
+            p.endShape();
+        }
+    }
+}
+
+const SCENE_MAP = {
+    jasmine: JasmineScene, waterLily: LotusScene, lavender: LavenderScene,
+    roseSweet: DiorRoseScene, sandal: TamdaoScene, roseCold: PomeRoseScene, lilyWhite: LilyScene
+};
+
+const sketch = (p) => {
+    p.setup = () => {
+        const c = p.createCanvas(p.windowWidth, p.windowHeight);
+        c.parent('p5-background');
+    };
+    p.draw = () => {
+        if (!currentTheme) { p.clear(); return; }
+        gTime += 0.008;
+        if (gIntro < 1) gIntro += 0.015;
+        const bg = currentTheme.bgRgb;
+        p.background(bg[0], bg[1], bg[2], 25);
+        const breathe = 1 + Math.sin(gTime) * 0.03;
+        if (!currentScene) buildScene(p);
+        currentScene.update(p, gIntro, breathe, gTime);
+        currentScene.draw(p);
+    };
+    p.windowResized = () => p.resizeCanvas(p.windowWidth, p.windowHeight);
+};
+
+function buildScene(p) {
+    const Cls = SCENE_MAP[currentTheme.shape] || LotusScene;
+    currentScene = new Cls(p);
+    currentScene.resize(p.width, p.height);
+    currentScene.spawn(p);
+}
+
+let p5Instance = new p5(sketch);
+
+// ==========================================
+// 4. 三态交互：画廊 → 档案 → 沉浸
+// ==========================================
+let lastVisualIndex = -1;
+function updateLabel(index) {
+    if (lastVisualIndex === index) return;
+    lastVisualIndex = index;
+    const data = perfumeData[imageNames[index]];
+    const b=document.getElementById('label-brand'), e=document.getElementById('label-name-en'), c=document.getElementById('label-name-cn');
+    b.style.opacity=0; e.style.opacity=0; c.style.opacity=0;
+    setTimeout(()=>{ b.innerText=data.brand; e.innerText=data.en; c.innerText=data.cn; b.style.opacity=1; e.style.opacity=1; c.style.opacity=1; },250);
+}
+
+function openArchive() {
+    const ci = Math.round(currentIndex);
+    if (ci<0||ci>=totalPerfumes||!perfumes[ci]) return;
+    selectedPerfume = perfumes[ci];
+    const pd = perfumeData[selectedPerfume.userData.name];
+    appState = 1;
+
+    document.getElementById('card-brand').innerText=pd.brand;
+    document.getElementById('card-cn').innerText=pd.cn;
+    document.getElementById('card-en').innerText=pd.en;
+    document.getElementById('card-story').innerText=pd.story;
+    document.getElementById('note-top').innerText=pd.top;
+    document.getElementById('note-mid').innerText=pd.mid;
+    document.getElementById('note-base').innerText=pd.base;
+
+    setTimeout(()=>{ document.getElementById('gallery-book').classList.add('active'); },100);
+    document.getElementById('exhibit-label').style.opacity=0;
+    document.getElementById('ui-text').innerText="点击空白处返回画廊";
+    document.getElementById('experience-btn').style.display='flex';
+    document.body.classList.add('archive');
+    document.body.style.backgroundColor = pd.bgArchiveColor;
+
+    currentTheme = null; currentScene = null;
+}
+
+function closeArchive() {
+    appState = 0; selectedPerfume = null;
+    document.getElementById('gallery-book').classList.remove('active');
+    document.getElementById('gallery-book').classList.remove('immersive');
+    document.getElementById('experience-btn').style.display='none';
+    document.getElementById('exhibit-label').style.opacity=1;
+    document.body.classList.remove('archive');
+    document.getElementById('ui-text').innerText="左右滑动浏览 / 点击查看档案";
+    document.body.style.backgroundColor='#8E9299';
+    currentTheme=null; currentScene=null;
+}
+
+document.getElementById('experience-btn').addEventListener('click', (e)=>{
+    e.preventDefault(); e.stopPropagation();
+    if (appState!==1) return;
+    const pd = selectedPerfume ? perfumeData[selectedPerfume.userData.name] : null;
+    if (!pd) return;
+
+    appState = 2;
+    gTime=0; gIntro=0;
+    currentTheme = { bgRgb: hexToRgb(pd.bgImmerseColor), shape: pd.shape };
+    currentScene = null;
+
+    document.getElementById('experience-btn').style.display='none';
+    document.getElementById('return-btn').style.display='block';
+    document.getElementById('gallery-book').classList.add('immersive');
+    document.body.classList.add('focused');
+
+    const tc=document.getElementById('three-canvas');
+    tc.style.opacity='0'; tc.style.pointerEvents='none';
+    document.body.style.backgroundColor = pd.bgImmerseColor;
+    document.getElementById('ui-text').innerText="滑动手指拨动植株 / 点击任意处返回";
+});
+
+function exitImmersion() {
+    appState = 1; currentTheme=null; currentScene=null;
+    document.getElementById('return-btn').style.display='none';
+    document.getElementById('experience-btn').style.display='flex';
+    document.getElementById('gallery-book').classList.remove('immersive');
+    document.body.classList.remove('focused');
+    const tc=document.getElementById('three-canvas');
+    tc.style.opacity='1'; tc.style.pointerEvents='auto';
+    if (selectedPerfume) document.body.style.backgroundColor = perfumeData[selectedPerfume.userData.name].bgArchiveColor;
+    document.getElementById('ui-text').innerText="点击空白处返回画廊";
+}
+
+document.getElementById('return-btn').addEventListener('click', (e)=>{ e.preventDefault(); e.stopPropagation(); exitImmersion(); });
+
+// ===== 触摸交互：左右滑动切换瓶身 / 手指拨动粒子 =====
+let tsX = 0, tsY = 0, touchMoved = false;
+window.addEventListener('touchstart', (e)=>{
+    tsX = e.touches[0].clientX; tsY = e.touches[0].clientY; touchMoved = false;
+}, {passive:true});
+window.addEventListener('touchmove', (e)=>{
+    const dx = e.touches[0].clientX - tsX, dy = e.touches[0].clientY - tsY;
+    if (Math.abs(dx) > 24 || Math.abs(dy) > 24) touchMoved = true;
+    if (appState === 2 && p5Instance) {
+        p5Instance.mouseX = e.touches[0].clientX;
+        p5Instance.mouseY = e.touches[0].clientY;
+    }
+}, {passive:true});
+window.addEventListener('touchend', (e)=>{
+    if (appState === 0 && touchMoved) {
+        const dx = e.changedTouches[0].clientX - tsX;
+        if (dx < -40) targetIndex = Math.min(targetIndex + 1, totalPerfumes - 1);
+        else if (dx > 40) targetIndex = Math.max(targetIndex - 1, 0);
+    }
+});
+
+window.addEventListener('click', (e)=>{
+    if (touchMoved) { touchMoved = false; return; }
+    if (e.target.closest('#experience-btn')||e.target.closest('#return-btn')) return;
+    if (appState===0) openArchive();
+    else if (appState===1) closeArchive();
+    else if (appState===2) exitImmersion();
+});
+
+function onWheel(event){
+    if (appState!==0) return;
+    if (event.deltaY>0) targetIndex=Math.min(targetIndex+1,totalPerfumes-1);
+    else if (event.deltaY<0) targetIndex=Math.max(targetIndex-1,0);
+}
+
+// ===== 横屏提示：竖屏手机提示旋转，桌面端不显示 =====
+function updateOrientation(){
+    const portrait = window.innerHeight > window.innerWidth;
+    const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    document.getElementById('rotate-tip').style.display = (portrait && isTouch) ? 'flex' : 'none';
+}
+window.addEventListener('orientationchange', updateOrientation);
+
+initThree();
+animateThree();
+window.addEventListener('resize', ()=>{
+    if (!renderer) return;
+    camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    const camZ = camera.aspect < 1.4 ? 14 : 12;
+    camera.position.z += (camZ - camera.position.z) * 0.2;
+    updateOrientation();
+});
+window.addEventListener('wheel', onWheel);
+updateOrientation();
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
