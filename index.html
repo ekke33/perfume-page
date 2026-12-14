@@ -46,6 +46,7 @@
     </style>
     <script src="https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
     <script src="https://fastly.jsdelivr.net/npm/p5@1.6.0/lib/p5.min.js"></script>
+    <script src="https://unpkg.com/tone@14.8.49/build/Tone.js"></script>
 </head>
 <body>
 
@@ -79,6 +80,344 @@
     <div id="ui-text">滑动滚轮浏览 / 点击屏幕查看档案</div>
 
 <script>
+/* =========================================================
+   专属编曲纯合成音频引擎（实体通感版 · 零采样）
+   ========================================================= */
+const AUDIO = {
+  started: false, activeId: 'chanel5',
+  master: null, reverbDry: null, reverbWet: null, panner: null,
+  piano: null, pad: null, padGain: null, bell: null, pluck: null,
+  pulse: null, drop: null, dropSpark: null, waterPad: null, waterPadGain: null,
+  organ: null, organGain: null, chant: null, chantGain: null,
+  waterNoise: null, waterFilter: null, waterGain: null, waterLFO: null,
+  fireNoise: null, fireFilter: null, fireGain: null, fireCrack: null,
+  windNoise: null, windFilter: null, windGain: null,
+  loops: [], timers: [],
+  profiles: {
+    chanel5:  { root:'Eb3', chord:['Eb3','G3','Bb3','D4'], scale:['Eb4','G4','Bb4','C5','D5','Eb5'], mode:'salon' },
+    nile:     { root:'F3',  chord:['F3','C4','G4','A4'],   scale:['C6','D6','F6','G6','A6','C7'], mode:'river' },
+    libre:    { root:'D3',  chord:['D3','F3','A3','C4'],   scale:['D4','F4','A4','C5'], mode:'smoking' },
+    missdior: { root:'G3',  chord:['G3','B3','D4','F#4'],  scale:['G5','B5','D6','E6','G6'], mode:'musicbox' },
+    tamdao:   { root:'C3',  chord:['C3','Eb3','G3','Bb3'], scale:['C2','Eb2','G2'], mode:'fire' },
+    byredo:   { root:'A2',  chord:['A2','C3','E3','G3'],   scale:['A4','C5','E5','G5'], mode:'coldWind' },
+    passage:  { root:'D3',  chord:['D3','A3','D4','F4'],   scale:['D3','A3','D4','F4','A4'], mode:'catacomb' }
+  }
+};
+
+function initAudio() {
+  if (AUDIO.started) return;
+  AUDIO.started = true;
+
+  // 整体响度提升：master 2.8
+  AUDIO.master = new Tone.Gain(3.5).toDestination();
+  AUDIO.reverbDry = new Tone.Reverb({ decay: 1.5, wet: 0.15 }).connect(AUDIO.master);
+  AUDIO.reverbWet = new Tone.Reverb({ decay: 9, wet: 0.78 }).connect(AUDIO.master);
+  AUDIO.panner = new Tone.Panner(0).connect(AUDIO.reverbDry);
+
+  // 开场：清晰电钢
+  const intro = new Tone.FMSynth({
+    harmonicity: 2.2, modulationIndex: 4,
+    oscillator: { type: 'triangle' },
+    envelope: { attack: 0.005, decay: 1.2, sustain: 0.1, release: 2.0 }
+  }).connect(AUDIO.reverbDry);
+  intro.volume.value = -1;
+  Tone.Transport.scheduleOnce(() => intro.triggerAttackRelease('C6', '2n'), '+1.5');
+  Tone.Transport.scheduleOnce(() => intro.triggerAttackRelease('F5', '2n'), '+3.6');
+
+  // 钢琴
+  AUDIO.piano = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 2.5, modulationIndex: 5,
+    oscillator: { type: 'triangle' },
+    envelope: { attack: 0.004, decay: 1.0, sustain: 0.15, release: 2.0 }
+  }).connect(AUDIO.reverbDry);
+  AUDIO.piano.volume.value = -3;
+
+  // Pad
+  AUDIO.padGain = new Tone.Gain(0).connect(AUDIO.reverbWet);
+  AUDIO.pad = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'triangle' },
+    envelope: { attack: 2.0, decay: 1.5, sustain: 0.75, release: 3.5 }
+  }).connect(AUDIO.padGain);
+  AUDIO.pad.volume.value = -12;
+
+  // 拨弦
+  AUDIO.pluck = new Tone.PluckSynth({ attackNoise: 1.2, dampening: 3500, resonance: 0.85 }).connect(AUDIO.reverbDry);
+  AUDIO.pluck.volume.value = -4;
+
+  // 铃/八音盒/钟
+  AUDIO.bell = new Tone.FMSynth({
+    harmonicity: 3.5, modulationIndex: 8,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 0.9, sustain: 0, release: 1.5 }
+  }).connect(AUDIO.reverbWet);
+  AUDIO.bell.volume.value = -4;
+
+  // 自由之水脉冲
+  AUDIO.pulse = new Tone.AMSynth({
+    harmonicity: 1.5, oscillator: { type: 'square' },
+    envelope: { attack: 0.003, decay: 0.15, sustain: 0.05, release: 0.2 }
+  }).connect(AUDIO.reverbDry);
+  AUDIO.pulse.volume.value = -3;
+
+  // 尼罗河专属：高音清透水滴（FM 下滑 + 长混响拖尾）
+    // 尼罗河专属：纯正弦高音水滴（清脆、无滑音、无动物感）
+  AUDIO.drop = new Tone.Synth({
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 0.18, sustain: 0, release: 0.45 }
+  }).connect(AUDIO.reverbWet);
+  AUDIO.drop.volume.value = 1;
+
+  // 尼罗河玻璃泛音闪烁（梦幻水光）
+  AUDIO.dropSpark = new Tone.Synth({
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.004, decay: 0.6, sustain: 0, release: 1.2 }
+  }).connect(AUDIO.reverbWet);
+  AUDIO.dropSpark.volume.value = -6;
+
+  // 尼罗河梦幻水波 Pad（高音清透）
+  AUDIO.waterPadGain = new Tone.Gain(0).connect(AUDIO.reverbWet);
+  AUDIO.waterPad = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'sine' },
+    envelope: { attack: 2.5, decay: 1.2, sustain: 0.8, release: 4.0 }
+  }).connect(AUDIO.waterPadGain);
+  AUDIO.waterPad.volume.value = -8;
+
+  // 尼罗河清澈流水底噪（极轻，突出清透）
+  AUDIO.waterNoise = new Tone.Noise('pink').start();
+  AUDIO.waterFilter = new Tone.Filter(1400, 'bandpass').connect(new Tone.Gain(0).connect(AUDIO.reverbWet));
+  AUDIO.waterGain = new Tone.Gain(0).connect(AUDIO.waterFilter);
+  AUDIO.waterNoise.connect(AUDIO.waterGain);
+  AUDIO.waterLFO = new Tone.LFO({ frequency: 0.18, min: 900, max: 1800 }).start();
+  AUDIO.waterLFO.connect(AUDIO.waterFilter.frequency);
+
+ // 谭道：持续柴火燃烧 + 密集劈里啪啦
+AUDIO.fireNoise = new Tone.Noise('brown').start();
+AUDIO.fireFilter = new Tone.Filter(650, 'lowpass').connect(new Tone.Gain(0).connect(AUDIO.reverbWet));
+AUDIO.fireGain = new Tone.Gain(0).connect(AUDIO.fireFilter);
+AUDIO.fireNoise.connect(AUDIO.fireGain);
+AUDIO.fireCrack = new Tone.MembraneSynth({
+  pitchDecay: 0.02, octaves: 3, oscillator: { type: 'sawtooth' },
+  envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.1 }
+}).connect(AUDIO.reverbDry);
+AUDIO.fireCrack.volume.value = -3;
+
+// 干柴爆裂：白噪极短脉冲，直接接干声，保证听得见
+AUDIO.fireSnap = new Tone.NoiseSynth({
+  noise: { type: 'white' },
+  envelope: { attack: 0.001, decay: 0.035, sustain: 0, release: 0.01 }
+}).connect(AUDIO.reverbDry);
+AUDIO.fireSnap.volume.value = 5;  // 无人区冷风
+  AUDIO.windNoise = new Tone.Noise('pink').start();
+  AUDIO.windFilter = new Tone.Filter(900, 'bandpass').connect(new Tone.Gain(0).connect(AUDIO.reverbWet));
+  AUDIO.windGain = new Tone.Gain(0).connect(AUDIO.windFilter);
+  AUDIO.windNoise.connect(AUDIO.windGain);
+  const windLFO = new Tone.LFO({ frequency: 0.06, min: 500, max: 1400 }).start();
+  windLFO.connect(AUDIO.windFilter.frequency);
+
+  // 冥府管风琴 + 吟唱
+  AUDIO.organGain = new Tone.Gain(0).connect(AUDIO.reverbWet);
+  AUDIO.organ = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'sine' },
+    envelope: { attack: 2.5, decay: 1.5, sustain: 0.85, release: 4.0 }
+  }).connect(AUDIO.organGain);
+  AUDIO.organ.volume.value = -7;
+
+  AUDIO.chantGain = new Tone.Gain(0).connect(AUDIO.reverbWet);
+  AUDIO.chant = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'sine' },
+    envelope: { attack: 3.0, decay: 1.8, sustain: 0.75, release: 4.5 }
+  }).connect(AUDIO.chantGain);
+  AUDIO.chant.volume.value = -9;
+
+  Tone.Transport.start();
+  setTimeout(() => {
+    AUDIO.padGain.gain.linearRampToValueAtTime(0.28, Tone.now() + 3);
+    audioSetPerfume('chanel5');
+  }, 1500);
+}
+function clearAudioLoops() {
+  AUDIO.timers.forEach(clearTimeout); AUDIO.timers = [];
+  AUDIO.loops.forEach(clearInterval); AUDIO.loops = [];
+}
+
+function audioSetPerfume(id) {
+  if (!AUDIO.started) return;
+  AUDIO.activeId = id;
+  const p = AUDIO.profiles[id];
+  if (!p) return;
+  const now = Tone.now();
+  clearAudioLoops();
+
+  AUDIO.pad.releaseAll(now);
+  p.chord.forEach((n, i) => AUDIO.pad.triggerAttack(n, now + 0.12 * i, 0.4));
+
+  // 环境底噪与专属 Pad 开关：只在沉浸态开启尼罗河水声与睡莲Pad
+  AUDIO.waterGain.gain.linearRampToValueAtTime((id === 'nile' && appState === 2) ? 0.28 : 0, now + 1.2);
+  AUDIO.waterPadGain.gain.linearRampToValueAtTime((id === 'nile' && appState === 2) ? 0.55 : 0, now + 1.2);
+  AUDIO.fireGain.gain.linearRampToValueAtTime(id === 'tamdao' ? 0.5 : 0, now + 1.5);
+  AUDIO.windGain.gain.linearRampToValueAtTime(id === 'byredo' ? 0.4 : 0, now + 1.5);
+  AUDIO.organGain.gain.linearRampToValueAtTime(id === 'passage' ? 0.5 : 0, now + 2);
+  AUDIO.chantGain.gain.linearRampToValueAtTime(id === 'passage' ? 0.4 : 0, now + 2);
+
+  if (id === 'nile' && appState === 2) {
+    AUDIO.waterPad.releaseAll(now);
+    ['C5','G5','D6'].forEach((n, i) => AUDIO.waterPad.triggerAttack(n, now + i * 0.15, 0.5));
+  }
+
+  const startComp = () => {
+    if (AUDIO.activeId !== id) return;
+          switch (p.mode) {
+        case 'salon': {
+          let step = 0;
+          const loop = setInterval(() => {
+            if (AUDIO.activeId !== id) { clearInterval(loop); return; }
+            const note = p.scale[step % p.scale.length];
+            AUDIO.piano.triggerAttackRelease(note, '8n', Tone.now(), 0.65);
+            if (step % 4 === 0) AUDIO.bell.triggerAttackRelease(p.scale[(step + 2) % p.scale.length], '4n', Tone.now() + 0.1, 0.35);
+            step++;
+          }, 900);
+          AUDIO.loops.push(loop);
+          break;
+        }
+        case 'river': {
+          const sections = [
+            { notes: ['C6','E6','G6','A6'], interval: 1800, pluckEvery: 5, sparkle: 0.35, water: 0.18 },
+            { notes: ['F5','A5','C6','D6','G6'], interval: 1100, pluckEvery: 2, sparkle: 0.6, water: 0.25 },
+            { notes: ['D5','F5','A5','C6','E6'], interval: 850, pluckEvery: 1, sparkle: 0.5, water: 0.35 },
+            { notes: ['C6','G6','E6','C7'], interval: 2200, pluckEvery: 6, sparkle: 0.25, water: 0.15 }
+          ];
+          let secIdx = 0, step = 0, secSteps = 0;
+          const loop = setInterval(() => {
+            if (AUDIO.activeId !== id) { clearInterval(loop); return; }
+            const sec = sections[secIdx];
+            const now = Tone.now();
+            const note = sec.notes[step % sec.notes.length];
+            const pan = Math.sin(step * 0.7) * 0.6;
+            AUDIO.panner.pan.linearRampToValueAtTime(pan, now + 0.3);
+            if (step % 2 === 0) AUDIO.drop.triggerAttackRelease(note, '2n', now, 0.55);
+            if (step % sec.pluckEvery === 0) AUDIO.pluck.triggerAttackRelease(note, '4n', now + 0.12, 0.45);
+            if (Math.random() < sec.sparkle) AUDIO.dropSpark.triggerAttackRelease(sec.notes[(step + 2) % sec.notes.length], '8n', now + 0.25, 0.3);
+            AUDIO.waterGain.gain.linearRampToValueAtTime(sec.water, now + 1.2);
+            step++; secSteps++;
+            if (secSteps >= 14) { secIdx = (secIdx + 1) % sections.length; secSteps = 0; }
+          }, 850);
+          AUDIO.loops.push(loop);
+          break;
+        }
+        case 'smoking': {
+          let count = 0;
+          const loop = setInterval(() => {
+            if (AUDIO.activeId !== id) { clearInterval(loop); return; }
+            AUDIO.pulse.triggerAttackRelease(count % 2 === 0 ? 'D3' : 'A3', '16n', Tone.now(), 0.9);
+            if (count % 4 === 0) AUDIO.piano.triggerAttackRelease('D4', '16n', Tone.now() + 0.1, 0.45);
+            count++;
+          }, 600);
+          AUDIO.loops.push(loop);
+          break;
+        }
+        case 'musicbox': {
+          let idx = 0;
+          const melody = ['G5','B5','D6','E6','D6','B5','G5','B5'];
+          const loop = setInterval(() => {
+            if (AUDIO.activeId !== id) { clearInterval(loop); return; }
+            AUDIO.bell.triggerAttackRelease(melody[idx % melody.length], '16n', Tone.now(), 0.7);
+            AUDIO.bell.triggerAttackRelease(melody[(idx + 2) % melody.length], '16n', Tone.now() + 0.16, 0.5);
+            if (idx % 4 === 0) AUDIO.pluck.triggerAttackRelease('G3', '8n', Tone.now(), 0.5);
+            idx++;
+          }, 520);
+          AUDIO.loops.push(loop);
+          break;
+        }
+        case 'fire': {
+          const fireLoop = setInterval(() => {
+            if (AUDIO.activeId !== id) { clearInterval(fireLoop); return; }
+            if (Math.random() < 0.55) {
+              const pitch = ['C2','Eb2','G2','C3'][Math.floor(Math.random() * 4)];
+              AUDIO.fireCrack.triggerAttackRelease(pitch, '32n', Tone.now(), rand(0.5, 0.95));
+            }
+          }, 320);
+          AUDIO.loops.push(fireLoop);
+          break;
+        }
+        case 'coldWind': {
+          let step = 0;
+          const coldScale = ['A4','C5','E5','G5'];
+          const loop = setInterval(() => {
+            if (AUDIO.activeId !== id) { clearInterval(loop); return; }
+            if (step % 2 === 0) {
+              const n = coldScale[Math.floor(Math.random() * coldScale.length)];
+              AUDIO.bell.triggerAttackRelease(n, '2n', Tone.now(), 0.6);
+            }
+            step++;
+          }, 1600);
+          AUDIO.loops.push(loop);
+          break;
+        }
+        case 'catacomb': {
+          let step = 0;
+          const loop = setInterval(() => {
+            if (AUDIO.activeId !== id) { clearInterval(loop); return; }
+            if (step % 3 === 0) AUDIO.organ.triggerAttackRelease(['D3','A3','D4'], '2n', Tone.now(), 0.45);
+            if (step % 6 === 0) {
+              AUDIO.bell.triggerAttackRelease('A3', '1n', Tone.now() + 0.6, 0.5);
+              AUDIO.chant.triggerAttackRelease(['D3','F4'], '2n', Tone.now() + 1.2, 0.4);
+            }
+            step++;
+          }, 1700);
+              AUDIO.loops.push(loop);
+    break;
+  }
+    }
+  };
+
+  AUDIO._startComp = startComp;
+  if (appState === 2) AUDIO.timers.push(setTimeout(startComp, 300));
+}
+function audioEnterImmersive() {
+  if (!AUDIO.started) return;
+  const now = Tone.now();
+  AUDIO.padGain.gain.linearRampToValueAtTime(0.02, now + 2);
+  if (AUDIO._startComp) AUDIO.timers.push(setTimeout(AUDIO._startComp, 300));
+  if (AUDIO.activeId === 'nile') {
+    AUDIO.waterGain.gain.linearRampToValueAtTime(0.3, now + 1.5);
+    AUDIO.waterPadGain.gain.linearRampToValueAtTime(0.55, now + 1.5);
+  }
+  if (AUDIO.activeId === 'tamdao') AUDIO.fireGain.gain.linearRampToValueAtTime(0.65, now + 2);
+  if (AUDIO.activeId === 'byredo') AUDIO.windGain.gain.linearRampToValueAtTime(0.5, now + 2);
+  if (AUDIO.activeId === 'passage') {
+    AUDIO.organGain.gain.linearRampToValueAtTime(0.6, now + 2);
+    AUDIO.chantGain.gain.linearRampToValueAtTime(0.5, now + 2);
+  }
+}
+
+function audioExitImmersive() {
+  if (!AUDIO.started) return;
+  const now = Tone.now();
+  clearAudioLoops();
+  AUDIO.pad.releaseAll(now);
+  AUDIO.padGain.gain.linearRampToValueAtTime(0.08, now + 1.0);
+  AUDIO.waterGain.gain.linearRampToValueAtTime(0, now + 0.8);
+  AUDIO.waterPadGain.gain.linearRampToValueAtTime(0, now + 0.8);
+  AUDIO.fireGain.gain.linearRampToValueAtTime(0, now + 0.8);
+  AUDIO.windGain.gain.linearRampToValueAtTime(0, now + 0.8);
+  AUDIO.organGain.gain.linearRampToValueAtTime(0, now + 0.8);
+  AUDIO.chantGain.gain.linearRampToValueAtTime(0, now + 0.8);
+  AUDIO.panner.pan.linearRampToValueAtTime(0, now + 0.5);
+}
+function audioBell() {
+  if (!AUDIO.started || appState !== 2 || Math.random() > 0.1) return;
+  const p = AUDIO.profiles[AUDIO.activeId];
+  const note = p.scale[Math.floor(Math.random() * p.scale.length)];
+  AUDIO.bell.triggerAttackRelease(note, '16n', Tone.now(), 0.55);
+}
+
+function audioUnlock() {
+  if (AUDIO.started) return;
+  Tone.start().then(initAudio);
+}
+document.addEventListener('click', audioUnlock, { once: true });
+document.addEventListener('touchstart', audioUnlock, { once: true });
+window.addEventListener('wheel', audioUnlock, { once: true, passive: true });
 // ==========================================
 // 1. 香水数据
 // ==========================================
@@ -773,6 +1112,7 @@ function updateLabel(index) {
     const b=document.getElementById('label-brand'), e=document.getElementById('label-name-en'), c=document.getElementById('label-name-cn');
     b.style.opacity=0; e.style.opacity=0; c.style.opacity=0;
     setTimeout(()=>{ b.innerText=data.brand; e.innerText=data.en; c.innerText=data.cn; b.style.opacity=1; e.style.opacity=1; c.style.opacity=1; },250);
+    if (window.audioSetPerfume) window.audioSetPerfume(imageNames[index]);
 }
 
 function openArchive() {
@@ -820,7 +1160,7 @@ document.getElementById('experience-btn').addEventListener('click', (e)=>{
     gTime=0; gIntro=0;
     currentTheme = { bgRgb: hexToRgb(pd.bgImmerseColor), shape: pd.shape };
     currentScene = null;
-
+    if (window.audioEnterImmersive) window.audioEnterImmersive();
     document.getElementById('experience-btn').style.display='none';
     document.getElementById('return-btn').style.display='block';
     document.getElementById('gallery-book').classList.add('immersive');
@@ -834,6 +1174,7 @@ document.getElementById('experience-btn').addEventListener('click', (e)=>{
 
 function exitImmersion() {
     appState = 1; currentTheme=null; currentScene=null;
+    if (window.audioExitImmersive) window.audioExitImmersive();
     document.getElementById('return-btn').style.display='none';
     document.getElementById('experience-btn').style.display='flex';
     document.getElementById('gallery-book').classList.remove('immersive');
